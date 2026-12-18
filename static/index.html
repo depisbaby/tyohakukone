@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Työnhakukone</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f0f2f5; --border: #e2e5ea;
+    --text: #1b1f24; --muted: #646d78; --accent: #2457d6; --accent-soft: #e6edfc;
+    --green: #1d7a46; --green-soft: #e2f4ea; --amber: #95620a; --amber-soft: #fbf0d9;
+    --red: #b4322d; --red-soft: #fbe6e5; --purple: #6b3fc2; --purple-soft: #efe8fb;
+    --teal: #0f7c86; --slate: #55606e;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111418; --panel: #181c21; --panel-2: #20252c; --border: #2c323a;
+      --text: #e7eaee; --muted: #9aa4b0; --accent: #6d9bff; --accent-soft: #1d2a45;
+      --green: #5cc98b; --green-soft: #17301f; --amber: #e3b04b; --amber-soft: #33290f;
+      --red: #f08080; --red-soft: #3a1c1c; --purple: #b598f5; --purple-soft: #2a2140;
+      --teal: #4fc6cf; --slate: #a3adb9;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; gap: 16px; padding: 10px 18px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .brand .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff;
+    display: grid; place-items: center; font-size: 14px; }
+  .updated { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel); border-radius: 8px;
+    padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn:hover { background: var(--panel-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .progress { display: none; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .progress.on { display: flex; }
+  .bar { width: 160px; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  /* ---------- layout ---------- */
+  main { flex: 1; display: grid; grid-template-columns: 250px minmax(340px, 1fr) minmax(400px, 1.25fr); min-height: 0; }
+  aside, .list-col, .detail { min-height: 0; overflow-y: auto; }
+  aside { padding: 16px; border-right: 1px solid var(--border); }
+  .list-col { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+
+  /* ---------- sidebar ---------- */
+  .search { position: relative; margin-bottom: 14px; }
+  .search input {
+    width: 100%; padding: 8px 10px 8px 32px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--panel);
+  }
+  .search input:focus, select:focus, textarea:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin: 18px 0 6px; }
+  .views button {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    background: none; border: 0; border-radius: 7px; padding: 6px 8px; text-align: left;
+  }
+  .views button:hover { background: var(--panel-2); }
+  .views button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .views button.active .count { color: var(--accent); }
+  label.toggle { display: flex; align-items: center; gap: 8px; padding: 4px 2px; cursor: pointer; }
+  .cities { max-height: 260px; overflow-y: auto; }
+  .cities label { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; }
+  .cities label span.count { margin-left: auto; }
+  .linkish { background: none; border: 0; color: var(--accent); padding: 0; font-size: 12px; }
+  select.sort { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+  .kbd-help { margin-top: 22px; font-size: 12px; color: var(--muted); line-height: 1.8; }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; background: var(--panel); }
+
+  /* ---------- list ---------- */
+  .list-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+    border-bottom: 1px solid var(--border); background: var(--bg); position: sticky; top: 0; z-index: 1; }
+  .list-head .title { font-weight: 600; }
+  .jobs { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; cursor: pointer; box-shadow: var(--shadow); position: relative;
+  }
+  .card:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card.dim { opacity: .55; }
+  .card .t { font-weight: 600; margin-bottom: 2px; padding-right: 20px; }
+  .card .meta { color: var(--muted); font-size: 13px; }
+  .card .badges { margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap; }
+  .card .status-dot { position: absolute; top: 12px; right: 12px; font-size: 13px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+  .b-junior { background: var(--green-soft); color: var(--green); }
+  .b-maybe { background: var(--accent-soft); color: var(--accent); }
+  .b-new { background: var(--purple-soft); color: var(--purple); }
+  .b-senior { background: var(--panel-2); color: var(--muted); }
+  .b-unpaid { background: var(--red-soft); color: var(--red); }
+  .b-saved { background: var(--amber-soft); color: var(--amber); }
+  .b-hidden { background: var(--panel-2); color: var(--muted); }
+  /* work-mode tags are outlined to set them apart from level/status badges */
+  .wm { background: transparent; border: 1px solid currentColor; padding: 0 6px; }
+  .wm-remote { color: var(--teal); }
+  .wm-hybrid { color: var(--amber); }
+  .wm-onsite { color: var(--slate); }
+  .evidence { display: block; color: var(--muted); font-size: 12px; font-style: italic; margin-top: 2px; }
+  .empty { text-align: center; color: var(--muted); padding: 60px 24px; }
+  .empty h3 { color: var(--text); margin: 0 0 6px; }
+
+  /* ---------- detail ---------- */
+  .detail { background: var(--panel); }
+  .detail-inner { padding: 22px 26px 40px; max-width: 820px; }
+  .detail h1 { font-size: 21px; line-height: 1.3; margin: 0 0 6px; letter-spacing: -.01em; }
+  .detail .company { font-size: 15px; color: var(--muted); margin-bottom: 14px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .actions .btn.on-saved { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+  .actions .btn.on-applied { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+  .actions .btn.on-hidden { background: var(--panel-2); border-color: var(--muted); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin-bottom: 16px;
+    padding: 12px 14px; background: var(--panel-2); border-radius: var(--radius); }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .warn { background: var(--red-soft); color: var(--red); padding: 8px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+  .note-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  textarea.note { width: 100%; min-height: 64px; resize: vertical; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; background: var(--panel); }
+  .desc { white-space: pre-wrap; margin-top: 18px; line-height: 1.6; }
+  .legend + .desc { margin-top: 8px; }
+  mark { border-radius: 3px; padding: 0 2px; }
+  mark.m-junior { background: var(--green-soft); color: var(--green); }
+  mark.m-remote { background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); }
+  mark.m-hybrid { background: var(--amber-soft); color: var(--amber); }
+  mark.m-onsite { background: color-mix(in srgb, var(--slate) 16%, transparent); color: var(--slate); }
+  .legend { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 18px;
+    font-size: 12px; color: var(--muted); }
+  .legend mark { font-weight: 600; padding: 0 6px; }
+  .desc-fade { color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+  /* ---------- modal & toast ---------- */
+  dialog { border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--panel);
+    color: var(--text); width: min(520px, 92vw); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(10,14,20,.45); }
+  .modal-body { padding: 20px 22px; }
+  .modal-body h2 { margin: 0 0 4px; font-size: 18px; }
+  .modal-body p { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+  .modal-body textarea { width: 100%; height: 240px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; background: var(--panel); font: 13px/1.5 ui-monospace, monospace; }
+  .modal-body input[type=number] { width: 80px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 22px; border-top: 1px solid var(--border); }
+  dialog.wide { width: min(980px, 96vw); }
+  dialog.wide .modal-body textarea { height: 50vh; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cl-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; min-height: 52vh; }
+  .cl-side { display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); padding-right: 12px; }
+  .cl-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; max-height: 52vh; }
+  .cl-list button { text-align: left; background: none; border: 0; border-radius: 7px; padding: 7px 9px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cl-list button:hover { background: var(--panel-2); }
+  .cl-list button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .cl-editor { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .cl-editor input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); font-weight: 600; }
+  .cl-empty { display: none; text-align: center; color: var(--muted); align-self: center; }
+  .cl-layout.none .cl-editor { display: none; }
+  .cl-layout.none .cl-empty { display: block; }
+  .btn.danger { color: var(--red); }
+  .btn.danger:hover { background: var(--red-soft); border-color: var(--red); }
+  .warn-text { color: var(--amber); }
+  #b-for { line-height: 1.7; }
+
+  /* cover letter builder */
+  .b-layout { display: grid; grid-template-columns: 270px 1fr; gap: 18px; }
+  .b-side { display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); padding-right: 14px; min-width: 0; }
+  .b-blocks { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 58vh; padding: 2px; }
+  .b-block { display: flex; flex-direction: column; gap: 2px; text-align: left; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
+  .b-block:hover, .b-block:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .b-block .n { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .b-block .plus { color: var(--accent); font-size: 16px; line-height: 1; }
+  .b-block .uses { color: var(--green); font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .b-block .p { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-main { min-width: 0; display: flex; flex-direction: column; }
+  .b-stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .b-item { display: flex; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 6px 5px 8px; cursor: grab; }
+  .b-item.dragging { opacity: .4; }
+  .b-item.over-top { box-shadow: 0 -3px 0 var(--accent); }
+  .b-item.over-bottom { box-shadow: 0 3px 0 var(--accent); }
+  .b-item .handle { color: var(--muted); letter-spacing: -3px; }
+  .b-item .num { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 14px; }
+  .b-item .name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-item .acts { display: flex; gap: 2px; }
+  button.icon { background: none; border: 0; border-radius: 5px; padding: 2px 7px; color: var(--muted); }
+  button.icon:hover:not(:disabled) { background: var(--panel); color: var(--text); }
+  button.icon:disabled { opacity: .3; cursor: default; }
+  .b-empty { border: 1.5px dashed var(--border); border-radius: 8px; padding: 18px; text-align: center; color: var(--muted); }
+  .b-preview { white-space: pre-wrap; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+    background: var(--panel-2); max-height: 32vh; overflow-y: auto; line-height: 1.55; font-size: 13.5px; }
+  .b-preview mark.fill { background: var(--accent-soft); color: var(--accent); }
+  .b-preview mark.missing { background: var(--red-soft); color: var(--red); }
+  @media (max-width: 700px) {
+    .cl-layout, .b-layout { grid-template-columns: 1fr; }
+    .cl-side, .b-side { border: 0; padding: 0; }
+  }
+  .modal-body code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .cover-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+    font-size: 13px; color: var(--muted); }
+  .cover-meta .warn-text { color: var(--amber); }
+  .btn.mini { padding: 2px 8px; font-size: 12px; border-radius: 6px; }
+  .card .badges { align-items: center; }
+  .card .copy-cl { margin-left: auto; opacity: .75; }
+  .card:hover .copy-cl, .card.selected .copy-cl { opacity: 1; }
+  .copy-cl.done { color: var(--green); border-color: var(--green); }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 8px; transition: .25s; pointer-events: none; z-index: 10; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+
+  /* ---------- narrow screens ---------- */
+  .back { display: none; }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 220px 1fr; }
+    .detail { display: none; position: fixed; inset: 0; z-index: 5; }
+    body.show-detail .detail { display: block; }
+    .back { display: inline-flex; margin-bottom: 12px; }
+  }
+  @media (max-width: 700px) {
+    main { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .updated { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">T</div>Työnhakukone</div>
+  <div class="updated" id="updated"></div>
+  <div class="spacer"></div>
+  <div class="progress" id="progress"><span id="progress-text">Searching…</span><div class="bar"><div id="bar"></div></div></div>
+  <button class="btn" id="export-btn" title="Download the jobs currently shown as a CSV file">Export CSV</button>
+  <button class="btn" id="cover-btn">Cover letter blocks</button>
+  <button class="btn" id="settings-btn">Search settings</button>
+  <button class="btn primary" id="refresh-btn">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    Find new jobs
+  </button>
+</header>
+
+<main>
+  <aside>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search title, company, text…" autocomplete="off">
+    </div>
+
+    <div class="views" id="views"></div>
+
+    <div class="section-title">Filters</div>
+    <label class="toggle"><input type="checkbox" id="f-junior"> Junior-level only</label>
+    <label class="toggle"><input type="checkbox" id="f-senior"> Show senior / lead roles</label>
+    <label class="toggle"><input type="checkbox" id="f-unpaid"> Show unpaid positions</label>
+
+    <div class="section-title" style="display:flex;justify-content:space-between">
+      <span>Work mode</span><button class="linkish" id="clear-modes" hidden>Clear</button>
+    </div>
+    <div class="cities" id="modes"></div>
+
+    <div class="section-title">Sort</div>
+    <select class="sort" id="sort">
+      <option value="junior">Junior-friendly first</option>
+      <option value="date">Newest first</option>
+      <option value="company">Company A–Z</option>
+    </select>
+
+    <div class="section-title" style="display:flex;justify-content:space-between">
+      <span>Location</span><button class="linkish" id="clear-cities" hidden>Clear</button>
+    </div>
+    <div class="cities" id="cities"></div>
+
+    <div class="kbd-help">
+      <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>O</kbd> open ad<br>
+      <kbd>S</kbd> save · <kbd>A</kbd> applied · <kbd>H</kbd> hide<br>
+      <kbd>C</kbd> create cover letter<br>
+      <kbd>/</kbd> search
+    </div>
+  </aside>
+
+  <section class="list-col">
+    <div class="list-head"><span class="title" id="list-title">Jobs</span><span class="count" id="list-count"></span></div>
+    <div class="jobs" id="jobs"></div>
+  </section>
+
+  <section class="detail" id="detail"></section>
+</main>
+
+<dialog id="settings">
+  <form method="dialog">
+    <div class="modal-body">
+      <h2>Search settings</h2>
+      <p>Each line is a search sent to Duunitori. Results from all searches are combined, de-duplicated and filtered to software development jobs.</p>
+      <textarea id="s-terms" spellcheck="false"></textarea>
+      <div style="margin-top:12px;display:flex;align-items:center;gap:10px">
+        <label for="s-pages">Pages per search</label>
+        <input type="number" id="s-pages" min="1" max="10">
+        <span class="count">20 jobs per page · more pages = slower search</span>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" id="s-reset" style="margin-right:auto">Reset to defaults</button>
+      <button value="cancel" class="btn">Cancel</button>
+      <button type="button" class="btn primary" id="s-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cover" class="wide">
+  <form method="dialog">
+    <div class="modal-body">
+      <h2>Cover letter blocks</h2>
+      <p>Write reusable pieces of your cover letter, such as a greeting, why you want the job, your skills and a
+        closing. To make a cover letter for a job, press <b>Create cover letter</b> on the job and stack the blocks
+        you want. <code>&lt;company&gt;</code> and <code>&lt;position&gt;</code> are replaced with the job's company
+        name and position title.</p>
+      <div class="cl-layout">
+        <div class="cl-side">
+          <div class="cl-list" id="c-list"></div>
+          <button type="button" class="btn mini" id="c-new">+ New block</button>
+        </div>
+        <div class="cl-editor" id="c-editor">
+          <input type="text" id="c-name" maxlength="100" placeholder="Name, e.g. Greeting, Skills: web, Closing">
+          <textarea id="c-text" spellcheck="true" placeholder="Hei,&#10;&#10;Haen <company>:n avointa <position> -tehtävää…"></textarea>
+          <div class="cover-meta">
+            <span id="c-count"></span>
+            <span style="display:flex;gap:6px">
+              <button type="button" class="btn mini" id="c-insert" title="Insert <company> at the cursor">+ &lt;company&gt;</button>
+              <button type="button" class="btn mini" id="c-insert-pos" title="Insert <position> at the cursor">+ &lt;position&gt;</button>
+              <button type="button" class="btn mini danger" id="c-delete">Delete</button>
+            </span>
+          </div>
+        </div>
+        <div class="cl-empty" id="c-empty">
+          <p>No blocks yet.</p>
+          <button type="button" class="btn primary" id="c-new-2">+ New block</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="count" id="c-state" style="margin-right:auto"></span>
+      <button value="cancel" class="btn">Close</button>
+      <button type="button" class="btn primary" id="c-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="builder" class="wide">
+  <div class="modal-body">
+    <h2>Create cover letter</h2>
+    <p id="b-for"></p>
+    <div class="b-layout">
+      <div class="b-side">
+        <div class="section-title" style="margin-top:0">Your blocks · click to add</div>
+        <div class="b-blocks" id="b-blocks"></div>
+        <button type="button" class="linkish" id="b-manage">Edit blocks…</button>
+      </div>
+      <div class="b-main">
+        <div class="section-title" style="margin-top:0;display:flex;justify-content:space-between">
+          <span>Your cover letter, top to bottom · drag to reorder</span>
+          <button type="button" class="linkish" id="b-clear">Clear</button>
+        </div>
+        <ol class="b-stack" id="b-stack"></ol>
+        <div class="section-title">Preview</div>
+        <div class="b-preview" id="b-preview"></div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <span class="count" id="b-stats" style="margin-right:auto"></span>
+    <button type="button" class="btn" id="b-cancel">Cancel</button>
+    <button type="button" class="btn primary" id="b-copy">Copy cover letter</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ------------------------------------------------------------------ state
+const $ = (id) => document.getElementById(id);
+const VIEWS = [
+  // applied and hidden jobs live only in their own lists
+  { id: "inbox",   label: "All jobs",  test: (j, s) => s !== "hidden" && s !== "applied" },
+  { id: "new",     label: "New",       test: (j, s) => j.new && s !== "hidden" && s !== "applied" },
+  { id: "saved",   label: "Saved",     test: (j, s) => s === "saved" },
+  { id: "applied", label: "Applied",   test: (j, s) => s === "applied" },
+  { id: "hidden",  label: "Hidden",    test: (j, s) => s === "hidden" },
+];
+const WORK_MODES = [
+  { id: "remote", label: "Remote" },
+  { id: "hybrid", label: "Hybrid" },
+  { id: "onsite", label: "On-site" },
+  { id: "",       label: "Not stated" },
+];
+const modeLabel = (id) => (WORK_MODES.find((m) => m.id === id) || {}).label;
+// Whole-word matcher that understands ä/ö (JavaScript's \b does not). "L*" = rest of the word.
+const words = (src) => new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${src.replaceAll("L*", "[\\p{L}\\p{N}]*")})(?![\\p{L}\\p{N}])`, "giu");
+
+// Description highlighting. When matches overlap, the earliest and then the longest wins,
+// so e.g. "ei etätyömahdollisuutta" is marked on-site rather than remote.
+const HIGHLIGHTS = [
+  { cls: "m-junior", label: "junior", re: words(
+    "junior|jr|trainee|harjoittelL*|interns?|internshipL*|graduates?|entry[\\s-]level|vastavalmistuL*|" +
+    "opiskelijL*|students?|nuorempi|kesätyöL*|summer|oppisopimusL*|bootcamp|early[\\s-]career") },
+  { cls: "m-hybrid", label: "hybrid", re: words(
+    "hybriL*|monipaikkaL*|(?:\\d|one|two|three|four)(?:[-–]\\d)? days? (?:a|per|each) week|" +
+    "\\d(?:[-–]\\d)? päivää? viikossa|osittaiL* etäL*|etä- ja lähiL*|lähi- ja etäL*|" +
+    "office and remote|remote and (?:the )?office|partly remote|remote[\\s-]friendly|" +
+    "option to work remotely|vapaus etätyöhön|no office mandate") },
+  { cls: "m-remote", label: "remote", re: words(
+    "fully remote|remote(?:ly)?|remote[\\s-](?:first|only)|etätyöL*|etänä|etäyhteyksiL*|" +
+    "kotoa käsin|kotitoimistoL*|home office|work(?:ing)? from home|from anywhere|" +
+    "mistä päin suomea tahansa|anywhere in finland|distributed team") },
+  { cls: "m-onsite", label: "on-site", re: words(
+    "on[\\s-]?site|in[\\s-]person|toimistoL*|offices?|paikan päällä|lähityöL*|" +
+    "asiakkaan tiloissa|headquarters|HQ|pääkonttoriL*|no remote|not remote|" +
+    "(?:ei|eikä)(?: [\\p{L}]+)?(?: ole)? etätyöL*") },
+];
+
+let jobs = [];          // from server cache
+let user = {};          // slug -> {status, note}
+let updated = null;
+let selected = null;    // slug
+const saved = JSON.parse(localStorage.getItem("thk-filters") || "{}");
+const filters = Object.assign(
+  { q: "", view: "inbox", junior: false, senior: false, unpaid: false, sort: "junior", cities: [], modes: [] }, saved);
+filters.cities = new Set(filters.cities);
+filters.modes = new Set(filters.modes);
+
+function persistFilters() {
+  localStorage.setItem("thk-filters", JSON.stringify(
+    { ...filters, q: "", cities: [...filters.cities], modes: [...filters.modes] }));
+}
+
+// ------------------------------------------------------------------ api
+async function api(path, body) {
+  const opts = body === undefined ? {} :
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok && res.status !== 409) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+async function loadJobs() {
+  const data = await api("/api/jobs");
+  jobs = data.jobs; user = data.user || {}; updated = data.updated;
+  if (selected && !jobs.some((j) => j.slug === selected)) selected = null;
+  render();
+}
+
+// ------------------------------------------------------------------ helpers
+const statusOf = (j) => (user[j.slug] && user[j.slug].status) || "";
+const el = (tag, props = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false)
+    e.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return e;
+};
+
+function relDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso), now = new Date();
+  const days = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) { const w = Math.floor(days / 7); return w === 1 ? "1 week ago" : `${w} weeks ago`; }
+  return d.toLocaleDateString("fi-FI");
+}
+
+function juniorLevel(j) {
+  if (j.junior_score >= 10) return { cls: "b-junior", text: "Junior" };
+  if (j.junior_score > 0) return { cls: "b-maybe", text: "Possibly junior" };
+  return null;
+}
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("on"), 2600);
+}
+
+// ------------------------------------------------------------------ filtering
+function baseFiltered() {
+  // all filters except view & city, used for counts
+  const q = filters.q.trim().toLowerCase();
+  return jobs.filter((j) => {
+    if (!filters.senior && j.senior) return false;
+    if (!filters.unpaid && j.unpaid) return false;
+    if (filters.junior && j.junior_score <= 0) return false;
+    if (q && !(`${j.title} ${j.company} ${j.city} ${j.description}`.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+const cityOk = (j) => filters.cities.size === 0 || filters.cities.has(j.city || "—");
+const modeOk = (j) => filters.modes.size === 0 || filters.modes.has(j.work_mode || "");
+
+function visibleJobs() {
+  const view = VIEWS.find((v) => v.id === filters.view) || VIEWS[0];
+  const list = baseFiltered().filter((j) => view.test(j, statusOf(j)) && cityOk(j) && modeOk(j));
+  const t = (j) => (j.posted ? Date.parse(j.posted) : 0);
+  if (filters.sort === "date") list.sort((a, b) => t(b) - t(a));
+  else if (filters.sort === "company") list.sort((a, b) => a.company.localeCompare(b.company, "fi") || t(b) - t(a));
+  else list.sort((a, b) => (b.junior_score > 0) - (a.junior_score > 0) || t(b) - t(a));
+  return list;
+}
+
+// ------------------------------------------------------------------ render
+function render() {
+  $("updated").textContent = updated
+    ? `Last search ${relDate(updated)} at ${new Date(updated).toLocaleTimeString("fi-FI", { hour: "2-digit", minute: "2-digit" })} · ${jobs.length} jobs`
+    : "No searches yet";
+  renderSidebar();
+  renderList();
+  renderDetail();
+}
+
+function renderSidebar() {
+  const base = baseFiltered();
+  $("views").replaceChildren(...VIEWS.map((v) => el("button",
+    { class: v.id === filters.view ? "active" : "", onclick: () => { filters.view = v.id; persistFilters(); render(); } },
+    v.label, el("span", { class: "count" }, base.filter((j) => v.test(j, statusOf(j))).length))));
+
+  const view = VIEWS.find((v) => v.id === filters.view);
+  const inView = base.filter((j) => view.test(j, statusOf(j)));
+
+  // work-mode counts respect the location filter, location counts respect the work-mode filter
+  const modeCounts = {};
+  for (const j of inView) if (cityOk(j)) modeCounts[j.work_mode || ""] = (modeCounts[j.work_mode || ""] || 0) + 1;
+  $("modes").replaceChildren(...WORK_MODES.map((m) => {
+    const cb = el("input", { type: "checkbox" });
+    cb.checked = filters.modes.has(m.id);
+    cb.addEventListener("change", () => {
+      cb.checked ? filters.modes.add(m.id) : filters.modes.delete(m.id);
+      persistFilters(); render();
+    });
+    return el("label", {}, cb, m.label, el("span", { class: "count" }, modeCounts[m.id] || 0));
+  }));
+  $("clear-modes").hidden = filters.modes.size === 0;
+
+  const counts = {};
+  for (const j of inView) if (modeOk(j)) counts[j.city || "—"] = (counts[j.city || "—"] || 0) + 1;
+  for (const c of filters.cities) counts[c] ??= 0;
+  const cities = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "fi"));
+  $("cities").replaceChildren(...cities.map(([c, n]) => {
+    const cb = el("input", { type: "checkbox" });
+    cb.checked = filters.cities.has(c);
+    cb.addEventListener("change", () => {
+      cb.checked ? filters.cities.add(c) : filters.cities.delete(c);
+      persistFilters(); render();
+    });
+    return el("label", {}, cb, c, el("span", { class: "count" }, n));
+  }));
+  $("clear-cities").hidden = filters.cities.size === 0;
+}
+
+function renderList() {
+  const list = visibleJobs();
+  const view = VIEWS.find((v) => v.id === filters.view);
+  $("list-title").textContent = view.label;
+  $("list-count").textContent = `${list.length} shown`;
+
+  if (!jobs.length) {
+    $("jobs").replaceChildren(el("div", { class: "empty" },
+      el("h3", {}, "No jobs yet"),
+      el("p", {}, "Run a search to collect software developer jobs from Duunitori."),
+      el("button", { class: "btn primary", onclick: startSearch }, "Find jobs now")));
+    return;
+  }
+  if (!list.length) {
+    $("jobs").replaceChildren(el("div", { class: "empty" },
+      el("h3", {}, "Nothing here"), el("p", {}, "No jobs match the current filters.")));
+    return;
+  }
+
+  $("jobs").replaceChildren(...list.map((j) => {
+    const s = statusOf(j), lvl = juniorLevel(j);
+    return el("div", {
+        class: `card${j.slug === selected ? " selected" : ""}${s === "hidden" && filters.view !== "hidden" ? " dim" : ""}`,
+        "data-slug": j.slug, onclick: () => select(j.slug),
+      },
+      s === "saved" ? el("span", { class: "status-dot", title: "Saved" }, "★") : null,
+      el("div", { class: "t" }, j.title),
+      el("div", { class: "meta" }, [j.company, j.city, relDate(j.posted)].filter(Boolean).join(" · ")),
+      el("div", { class: "badges" },
+        j.new ? el("span", { class: "badge b-new" }, "New") : null,
+        lvl ? el("span", { class: `badge ${lvl.cls}` }, lvl.text) : null,
+        j.work_mode ? el("span", { class: `badge wm wm-${j.work_mode}` }, modeLabel(j.work_mode)) : null,
+        j.senior ? el("span", { class: "badge b-senior" }, "Senior") : null,
+        j.unpaid ? el("span", { class: "badge b-unpaid" }, "Unpaid") : null,
+        s === "hidden" ? el("span", { class: "badge b-hidden" }, "Hidden") : null,
+        builderButton(j, "btn mini copy-cl")));
+  }));
+}
+
+function highlight(text) {
+  const ranges = [];
+  for (const h of HIGHLIGHTS)
+    for (const m of text.matchAll(h.re))
+      if (m[0]) ranges.push({ s: m.index, e: m.index + m[0].length, h });
+  ranges.sort((a, b) => a.s - b.s || (b.e - b.s) - (a.e - a.s));
+
+  const frag = document.createDocumentFragment();
+  let last = 0;
+  for (const r of ranges) {
+    if (r.s < last) continue; // overlaps an earlier highlight
+    frag.append(text.slice(last, r.s),
+      el("mark", { class: r.h.cls, title: `Hints at ${r.h.label}` }, text.slice(r.s, r.e)));
+    last = r.e;
+  }
+  frag.append(text.slice(last));
+  return frag;
+}
+
+function legend(text) {
+  const present = HIGHLIGHTS.filter((h) => { h.re.lastIndex = 0; return h.re.test(text); });
+  if (!present.length) return null;
+  return el("div", { class: "legend" }, "Highlighted:",
+    ...present.map((h) => el("mark", { class: h.cls }, h.label)));
+}
+
+function renderDetail() {
+  const d = $("detail");
+  const j = jobs.find((x) => x.slug === selected);
+  document.body.classList.toggle("show-detail", !!j);
+  if (!j) {
+    d.replaceChildren(el("div", { class: "empty" },
+      el("h3", {}, "Select a job"), el("p", {}, "Pick a job from the list to read the description and track it.")));
+    return;
+  }
+  const s = statusOf(j), lvl = juniorLevel(j);
+  const entry = user[j.slug] || {};
+  const actionBtn = (status, label, key) => el("button", {
+      class: `btn${s === status ? " on-" + status : ""}`, title: `${label} (${key})`,
+      onclick: () => setStatus(j.slug, s === status ? "" : status),
+    }, s === status ? (status === "hidden" ? "Unhide" : `${label} ✓`) : label);
+
+  const note = el("textarea", { class: "note", placeholder: "Notes: contact person, deadline, what to mention in the application…" });
+  note.value = entry.note || "";
+  const noteState = el("span");
+  let timer;
+  note.addEventListener("input", () => {
+    noteState.textContent = "Saving…";
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      await updateJob(j.slug, { note: note.value });
+      noteState.textContent = "Saved";
+    }, 600);
+  });
+
+  const posted = j.posted ? new Date(j.posted).toLocaleDateString("fi-FI") : "unknown";
+  d.replaceChildren(el("div", { class: "detail-inner" },
+    el("button", { class: "btn back", onclick: () => { selected = null; render(); } }, "← Back to list"),
+    el("h1", {}, j.title),
+    el("div", { class: "company" }, [j.company, j.city].filter(Boolean).join(" · ")),
+    el("div", { class: "actions" },
+      el("a", { class: "btn primary", href: j.url, target: "_blank", rel: "noopener noreferrer", style: "text-decoration:none" },
+        "Open ad on Duunitori ↗"),
+      builderButton(j, "btn copy-cl"),
+      actionBtn("saved", "Save", "S"), actionBtn("applied", "Mark applied", "A"), actionBtn("hidden", "Hide", "H")),
+    j.unpaid ? el("div", { class: "warn" }, "This posting says the position is unpaid (palkaton).") : null,
+    el("dl", { class: "facts" },
+      el("dt", {}, "Posted"), el("dd", {}, `${posted} (${relDate(j.posted)})`),
+      el("dt", {}, "Level"), el("dd", {}, lvl ? lvl.text : j.senior ? "Senior / lead" : "Not stated"),
+      el("dt", {}, "Work mode"), el("dd", {},
+        j.work_mode ? el("span", { class: `badge wm wm-${j.work_mode}` }, modeLabel(j.work_mode)) : "Not stated in the ad",
+        j.work_mode_evidence ? el("span", { class: "evidence", title: "The text this was detected from" },
+          `“${j.work_mode_evidence}”`) : null),
+      j.reasons.length ? [el("dt", {}, "Why junior?"), el("dd", {}, j.reasons.join("; "))] : null),
+    el("div", { class: "note-label" }, el("span", {}, "Your notes"), noteState),
+    note,
+    legend(j.description || ""),
+    el("div", { class: "desc" }, highlight(j.description || "No description available.")),
+    el("div", { class: "desc-fade" }, "This may be a shortened description. Open the ad for the full text and the application link.")));
+}
+
+// ------------------------------------------------------------------ actions
+function select(slug) {
+  selected = slug;
+  render();
+  document.querySelector(`.card[data-slug="${CSS.escape(slug)}"]`)?.scrollIntoView({ block: "nearest" });
+  $("detail").scrollTop = 0;
+}
+
+async function updateJob(slug, change) {
+  const entry = await api(`/api/job/${encodeURIComponent(slug)}`, change);
+  if (entry.status || entry.note) user[slug] = entry; else delete user[slug];
+}
+
+async function setStatus(slug, status) {
+  // move selection to the next job when this one leaves the current view
+  const list = visibleJobs();
+  const idx = list.findIndex((j) => j.slug === slug);
+  await updateJob(slug, { status });
+  const view = VIEWS.find((v) => v.id === filters.view);
+  const job = jobs.find((j) => j.slug === slug);
+  if (!view.test(job, status)) {
+    const next = list[idx + 1] || list[idx - 1];
+    selected = next ? next.slug : null;
+  }
+  toast({ saved: "Saved", applied: "Moved to Applied", hidden: "Hidden", "": "Status cleared" }[status]);
+  render();
+}
+
+async function startSearch() {
+  const r = await api("/api/search", {});
+  if (!r.started) toast("A search is already running");
+  pollStatus();
+}
+
+async function pollStatus() {
+  const s = await api("/api/status");
+  $("progress").classList.toggle("on", s.running);
+  $("refresh-btn").disabled = s.running;
+  if (s.running) {
+    $("progress-text").textContent = s.total ? `Searching ${s.step}/${s.total}: ${s.term}` : "Starting…";
+    $("bar").style.width = s.total ? `${(s.step / s.total) * 100}%` : "0";
+    setTimeout(pollStatus, 700);
+  } else if (pollStatus.wasRunning) {
+    await loadJobs();
+    const fresh = jobs.filter((j) => j.new).length;
+    toast(s.errors.length ? `Search finished with ${s.errors.length} error(s): ${s.errors[0]}`
+      : `Found ${jobs.length} jobs · ${fresh} new`);
+  }
+  pollStatus.wasRunning = s.running;
+}
+
+function exportCsv() {
+  const list = visibleJobs();
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["Posted", "Job", "Company", "Location", "Work mode", "Level", "Status", "Notes", "Link"]];
+  for (const j of list) {
+    const lvl = juniorLevel(j);
+    rows.push([j.posted ? j.posted.slice(0, 10) : "", j.title, j.company, j.city,
+      j.work_mode ? modeLabel(j.work_mode) : "", lvl ? lvl.text : j.senior ? "Senior" : "",
+      statusOf(j), (user[j.slug] || {}).note || "", j.url]);
+  }
+  const blob = new Blob(["﻿" + rows.map((r) => r.map(esc).join(";")).join("\r\n")], { type: "text/csv" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `jobs-${new Date().toISOString().slice(0, 10)}.csv` });
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`Exported ${list.length} jobs`);
+}
+
+// ------------------------------------------------------------------ cover letter blocks
+// Placeholders replaced when a cover letter is copied: tag -> where the value comes from in a job.
+const PLACEHOLDERS = [
+  { tag: "<company>",  re: /<\s*company\s*>/gi,  value: (job) => job.company.trim(), what: "company name" },
+  { tag: "<position>", re: /<\s*position\s*>/gi, value: (job) => job.title.trim(),   what: "position" },
+];
+const ANY_PLACEHOLDER = /<\s*(company|position)\s*>/gi;
+const countTag = (text, p) => (text.match(p.re) || []).length;
+let blocks = [];   // saved blocks: [{id, name, text}]
+
+function fillIn(text, job) {
+  for (const p of PLACEHOLDERS) {
+    const v = p.value(job);
+    if (v) text = text.replace(p.re, () => v); // function form: "$" in names stays literal
+  }
+  return text;
+}
+
+function builderButton(job, cls) {
+  const b = el("button", { class: cls, type: "button",
+    title: "Build a cover letter for this job from your blocks (C)" }, "Create cover letter");
+  b.addEventListener("click", (e) => { e.stopPropagation(); openBuilder(job); }); // don't select the card
+  return b;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // fallback for browsers that block the clipboard API
+    const ta = el("textarea", { style: "position:fixed;opacity:0" });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+// --- builder: stack blocks in order, then copy the combined text
+let builderJob = null;
+let stack = [];          // [{uid, id}] – the same block may appear more than once
+let dragFrom = null;
+let reopenBuilderFor = null;
+const uid = () => Math.random().toString(36).slice(2, 10);
+const blockById = (id) => blocks.find((b) => b.id === id);
+const combined = () => stack.map((s) => blockById(s.id)).filter(Boolean)
+  .map((b) => b.text.trim()).filter(Boolean).join("\n\n");
+
+function openBuilder(job, keepStack = false) {
+  if (!blocks.length) {
+    toast("Create some cover letter blocks first");
+    reopenBuilderFor = job;
+    openBlocks();
+    return;
+  }
+  builderJob = job;
+  if (!keepStack) {
+    // start from the stack used last time
+    const last = JSON.parse(localStorage.getItem("thk-last-stack") || "[]");
+    stack = last.map((id) => ({ uid: uid(), id }));
+  }
+  stack = stack.filter((s) => blockById(s.id));
+  renderBuilder();
+  if (!$("builder").open) $("builder").showModal();
+  $("b-blocks").querySelector("button")?.focus();
+}
+
+function moveInStack(from, to) {
+  if (from === to || to < 0 || to >= stack.length) return;
+  const [item] = stack.splice(from, 1);
+  stack.splice(to, 0, item);
+  renderBuilder();
+}
+
+function iconBtn(label, title, onclick, disabled = false) {
+  return el("button", { type: "button", class: "icon", title, "aria-label": title, disabled, onclick }, label);
+}
+
+function renderBuilder() {
+  const job = builderJob;
+  $("b-for").replaceChildren(
+    el("b", {}, job.title), job.company ? ` at ${job.company}` : "", el("br"),
+    ...PLACEHOLDERS.flatMap((p, i) => [i ? " · " : "", el("code", {}, p.tag), " → ",
+      p.value(job) || el("span", { class: "warn-text" }, `missing from the listing, stays as is`)]));
+
+  // available blocks
+  $("b-blocks").replaceChildren(...blocks.map((b) => {
+    const uses = stack.filter((s) => s.id === b.id).length;
+    return el("button", { type: "button", class: "b-block", title: `Add “${b.name}” to the end`,
+        onclick: () => { stack.push({ uid: uid(), id: b.id }); renderBuilder(); } },
+      el("span", { class: "n" }, el("span", {}, b.name), uses ? el("span", { class: "uses" }, uses > 1 ? `added ×${uses}` : "added") : el("span", { class: "plus" }, "+")),
+      el("span", { class: "p" }, fillIn(b.text, job).replace(/\s+/g, " ").trim().slice(0, 90) || "(empty)"));
+  }));
+
+  // the stack
+  if (!stack.length) {
+    $("b-stack").replaceChildren(el("li", { class: "b-empty" }, "Click blocks on the left to add them here."));
+  } else {
+    $("b-stack").replaceChildren(...stack.map((s, i) => {
+      const b = blockById(s.id);
+      const li = el("li", { class: "b-item", draggable: "true" },
+        el("span", { class: "handle", title: "Drag to reorder" }, "⋮⋮"),
+        el("span", { class: "num" }, i + 1),
+        el("span", { class: "name" }, b.name),
+        el("span", { class: "acts" },
+          iconBtn("↑", "Move up", () => moveInStack(i, i - 1), i === 0),
+          iconBtn("↓", "Move down", () => moveInStack(i, i + 1), i === stack.length - 1),
+          iconBtn("✕", "Remove from the cover letter", () => { stack.splice(i, 1); renderBuilder(); })));
+      li.addEventListener("dragstart", (e) => {
+        dragFrom = i;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(i));
+        li.classList.add("dragging");
+      });
+      li.addEventListener("dragend", () => { dragFrom = null; renderBuilder(); });
+      li.addEventListener("dragover", (e) => {
+        if (dragFrom === null) return;
+        e.preventDefault();
+        const after = e.offsetY > li.offsetHeight / 2;
+        li.classList.toggle("over-top", !after);
+        li.classList.toggle("over-bottom", after);
+      });
+      li.addEventListener("dragleave", () => li.classList.remove("over-top", "over-bottom"));
+      li.addEventListener("drop", (e) => {
+        e.preventDefault();
+        if (dragFrom === null) return;
+        let to = i + (li.classList.contains("over-bottom") ? 1 : 0);
+        if (dragFrom < to) to--;
+        const from = dragFrom;
+        dragFrom = null;
+        moveInStack(from, to);
+      });
+      return li;
+    }));
+  }
+
+  // preview with the filled-in values highlighted
+  const text = combined();
+  const prev = document.createDocumentFragment();
+  let last = 0;
+  for (const m of text.matchAll(ANY_PLACEHOLDER)) {
+    const p = PLACEHOLDERS.find((x) => x.tag === `<${m[1].toLowerCase()}>`);
+    const v = p.value(job);
+    prev.append(text.slice(last, m.index),
+      el("mark", { class: v ? "fill" : "missing", title: v ? `Filled in from ${p.tag}` : `${p.tag} has no value in this listing` }, v || m[0]));
+    last = m.index + m[0].length;
+  }
+  prev.append(text.slice(last));
+  $("b-preview").replaceChildren(text ? prev : el("span", { class: "count" }, "The combined cover letter appears here."));
+
+  const final = fillIn(text, job);
+  const words = (final.match(/\S+/g) || []).length;
+  $("b-stats").textContent = stack.length
+    ? `${stack.length} block${stack.length === 1 ? "" : "s"} · ${words} words · ${final.length} characters` : "";
+  $("b-copy").disabled = !text;
+  $("b-clear").hidden = !stack.length;
+}
+
+async function copyBuiltLetter() {
+  const job = builderJob, text = combined();
+  if (!text) return;
+  if (!(await copyText(fillIn(text, job)))) { toast("Could not copy to the clipboard"); return; }
+  localStorage.setItem("thk-last-stack", JSON.stringify(stack.map((s) => s.id)));
+  $("builder").close();
+  const leftAsIs = PLACEHOLDERS.filter((p) => countTag(text, p) && !p.value(job)).map((p) => p.tag);
+  toast(leftAsIs.length
+    ? `Cover letter copied, but ${leftAsIs.join(" and ")} was left as is (missing from the listing)`
+    : `Cover letter copied for ${job.company || job.title}`);
+}
+
+$("b-copy").onclick = copyBuiltLetter;
+$("b-cancel").onclick = () => $("builder").close();
+$("b-clear").onclick = () => { stack = []; renderBuilder(); };
+$("b-manage").onclick = () => { reopenBuilderFor = builderJob; $("builder").close(); openBlocks(); };
+
+// --- editing blocks (works on a draft copy until saved)
+let draft = [];
+let activeId = null;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const isDirty = () => JSON.stringify(draft) !== JSON.stringify(blocks);
+const activeBlock = () => draft.find((b) => b.id === activeId);
+
+function renderBlockEditor() {
+  $("c-list").replaceChildren(...draft.map((b) => el("button", {
+    type: "button", class: b.id === activeId ? "active" : "", title: b.name,
+    onclick: () => { activeId = b.id; renderBlockEditor(); },
+  }, b.name.trim() || "Untitled")));
+  const cur = activeBlock();
+  $("c-editor").parentElement.classList.toggle("none", !cur);
+  if (cur) {
+    if ($("c-name").value !== cur.name) $("c-name").value = cur.name;
+    if ($("c-text").value !== cur.text) $("c-text").value = cur.text;
+    const used = PLACEHOLDERS.map((p) => [p, countTag(cur.text, p)]).filter(([, n]) => n);
+    $("c-count").textContent = used.length
+      ? "Will fill in: " + used.map(([p, n]) => `${n} × ${p.tag}`).join(", ")
+      : "No placeholders in this block.";
+  }
+  $("c-state").textContent = isDirty() ? "Unsaved changes" : "";
+}
+
+function openBlocks() {
+  draft = structuredClone(blocks);
+  if (!draft.some((b) => b.id === activeId)) activeId = draft[0]?.id ?? null;
+  renderBlockEditor();
+  $("cover").showModal();
+  (activeId ? $("c-text") : $("c-new-2")).focus();
+}
+
+function addBlock() {
+  const b = { id: newId(), name: `Block ${draft.length + 1}`, text: "" };
+  draft.push(b);
+  activeId = b.id;
+  renderBlockEditor();
+  $("c-name").select();
+  $("c-name").focus();
+}
+
+async function saveBlocks() {
+  try {
+    blocks = (await api("/api/cover-letters", { letters: draft })).letters;
+    draft = structuredClone(blocks);
+    renderBlockEditor();
+    return true;
+  } catch (e) { toast(e.message); return false; }
+}
+
+function insertTag(tag) {
+  const ta = $("c-text");
+  ta.setRangeText(tag, ta.selectionStart, ta.selectionEnd, "end");
+  ta.focus();
+  ta.dispatchEvent(new Event("input"));
+}
+
+$("cover-btn").onclick = openBlocks;
+$("c-new").onclick = addBlock;
+$("c-new-2").onclick = addBlock;
+$("c-name").addEventListener("input", () => { activeBlock().name = $("c-name").value; renderBlockEditor(); });
+$("c-text").addEventListener("input", () => { activeBlock().text = $("c-text").value; renderBlockEditor(); });
+$("c-insert").onclick = () => insertTag("<company>");
+$("c-insert-pos").onclick = () => insertTag("<position>");
+$("c-delete").onclick = () => {
+  const cur = activeBlock();
+  if (!cur || !confirm(`Delete the block “${cur.name}”?`)) return;
+  const i = draft.indexOf(cur);
+  draft.splice(i, 1);
+  activeId = (draft[i] || draft[i - 1] || {}).id ?? null;
+  renderBlockEditor();
+};
+$("c-save").onclick = async () => { if (await saveBlocks()) { $("cover").close(); toast("Blocks saved"); } };
+// Closing with unsaved changes (Close button or Esc) saves instead of losing the text.
+// If the editor was opened from the builder, go back to it afterwards.
+$("cover").addEventListener("close", async () => {
+  if (isDirty() && (await saveBlocks())) toast("Blocks saved");
+  if (reopenBuilderFor) {
+    const job = reopenBuilderFor;
+    reopenBuilderFor = null;
+    if (blocks.length) openBuilder(job, builderJob === job);
+  }
+});
+
+// ------------------------------------------------------------------ settings dialog
+let defaultTerms = [];
+async function openSettings() {
+  const s = await api("/api/settings");
+  defaultTerms = s.default_terms;
+  $("s-terms").value = s.terms.join("\n");
+  $("s-pages").value = s.pages;
+  $("settings").showModal();
+}
+$("s-reset").onclick = () => { $("s-terms").value = defaultTerms.join("\n"); $("s-pages").value = 3; };
+$("s-save").onclick = async () => {
+  try {
+    await api("/api/settings", {
+      terms: $("s-terms").value.split("\n").map((t) => t.trim()).filter(Boolean),
+      pages: Number($("s-pages").value) || 3,
+    });
+    $("settings").close();
+    toast("Settings saved. Click “Find new jobs” to search with them.");
+  } catch (e) { toast(e.message); }
+};
+
+// ------------------------------------------------------------------ wiring
+$("q").value = filters.q;
+$("f-junior").checked = filters.junior;
+$("f-senior").checked = filters.senior;
+$("f-unpaid").checked = filters.unpaid;
+$("sort").value = filters.sort;
+$("q").addEventListener("input", (e) => { filters.q = e.target.value; render(); });
+for (const [id, key] of [["f-junior", "junior"], ["f-senior", "senior"], ["f-unpaid", "unpaid"]])
+  $(id).addEventListener("change", (e) => { filters[key] = e.target.checked; persistFilters(); render(); });
+$("sort").addEventListener("change", (e) => { filters.sort = e.target.value; persistFilters(); render(); });
+$("clear-cities").onclick = () => { filters.cities.clear(); persistFilters(); render(); };
+$("clear-modes").onclick = () => { filters.modes.clear(); persistFilters(); render(); };
+$("refresh-btn").onclick = startSearch;
+$("settings-btn").onclick = openSettings;
+$("export-btn").onclick = exportCsv;
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey ||
+      document.querySelector("dialog[open]")) {
+    if (e.key === "Escape" && e.target === $("q")) { $("q").value = ""; filters.q = ""; render(); $("q").blur(); }
+    return;
+  }
+  const list = visibleJobs();
+  const idx = list.findIndex((j) => j.slug === selected);
+  const k = e.key.toLowerCase();
+  if (k === "arrowdown" || k === "j") { e.preventDefault(); const n = list[Math.min(idx + 1, list.length - 1)]; if (n) select(n.slug); }
+  else if (k === "arrowup" || k === "k") { e.preventDefault(); const n = list[Math.max(idx - 1, 0)]; if (n) select(n.slug); }
+  else if (k === "/") { e.preventDefault(); $("q").focus(); }
+  else if (!selected) return;
+  else if (k === "o") window.open(list[idx]?.url || jobs.find((j) => j.slug === selected).url, "_blank", "noopener");
+  else if (k === "s") setStatus(selected, statusOf({ slug: selected }) === "saved" ? "" : "saved");
+  else if (k === "a") setStatus(selected, statusOf({ slug: selected }) === "applied" ? "" : "applied");
+  else if (k === "h") setStatus(selected, statusOf({ slug: selected }) === "hidden" ? "" : "hidden");
+  else if (k === "c") openBuilder(jobs.find((j) => j.slug === selected));
+  else if (k === "escape") { selected = null; render(); }
+});
+
+(async () => {
+  blocks = (await api("/api/cover-letters")).letters || [];
+  await loadJobs();
+  await pollStatus();          // resumes the progress bar if a search is already running
+  if (!jobs.length && !$("refresh-btn").disabled) startSearch();
+})();
+</script>
+</body>
+</html>
